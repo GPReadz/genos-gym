@@ -64,6 +64,8 @@ p{margin:0}
 .err{color:var(--danger);font-size:14px;min-height:1em}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .stack{display:grid;gap:10px}
+.stack>*,.list>*,.grid2>*{min-width:0}
+html,body{overflow-x:hidden}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .between{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mt{margin-top:14px}
@@ -223,7 +225,7 @@ const CFG = window.GG_CONFIG || {};
 // Demo mode keeps everything on this device only (add ?demo to the address, or leave config.js empty).
 const DEMO = /[?&]demo\b/.test(location.search) || !CFG.supabaseKey || !window.supabase;
 const sb = DEMO ? null : window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey);
-const APP_VERSION = "1.1";
+const APP_VERSION = "1.2";
 const APP_URL = location.origin + location.pathname;
 const main = document.getElementById("main");
 const $ = id => document.getElementById(id);
@@ -259,6 +261,7 @@ const I = {
   left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.5 2.5M15.2 15.2l2.5 2.5M6.3 17.7l2.5-2.5M15.2 8.8l2.5-2.5"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a2.5 2.5 0 0 0 3 4M16 6h3a2.5 2.5 0 0 1-3 4M12 13v4M8.5 20h7"/></svg>'
 };
 
@@ -514,6 +517,192 @@ function importData(d){
   return counts;
 }
 
+
+/* ---------- exercise ideas ("Try a new exercise") ----------
+   Each idea: [name, muscle group, type, equipment, how to do it, seated or lying (1/0)].
+   Equipment is limited to what Vasa lists: cables, machines, dumbbells, barbells, benches, bands, sleds and cardio machines. */
+const IDEA_CATS = ["Legs", "Push", "Pull", "Cardio", "Abs"];
+const CAT_GROUP = { Legs: "Legs", Push: "Chest", Pull: "Back", Cardio: "Cardio", Abs: "Core" };
+const IDEAS = {
+  Legs: [
+    ["Barbell Hip Thrust", "Glutes", "weight", "Barbell, flat bench, bar pad", "Sit with your upper back against the bench and the bar across your hips. Drive through your heels, lift until your body is flat, squeeze your glutes, then lower slowly.", 0],
+    ["Glute Bridge", "Glutes", "weight", "Mat, optional dumbbell or plate", "Lie on your back with your knees bent. Hold a weight on your hips if you want, push your hips up and squeeze at the top.", 1],
+    ["Cable Glute Kickback", "Glutes", "weight", "Cable machine with ankle strap", "Strap one ankle to a low cable, hold the frame, and kick that leg straight back without arching your lower back.", 0],
+    ["Cable Pull-Through", "Glutes", "weight", "Cable machine with rope", "Face away from a low cable with the rope between your legs. Hinge at the hips, then stand up tall by squeezing your glutes.", 0],
+    ["Lying Leg Curl", "Legs", "weight", "Lying leg curl machine", "Lie face down with the pad just above your heels. Curl your heels toward your glutes, then lower slowly.", 1],
+    ["Single-Leg Leg Extension", "Legs", "weight", "Leg extension machine", "Same as leg extensions, one leg at a time. Use a lighter weight and keep it smooth.", 1],
+    ["Hip Abduction Machine", "Glutes", "weight", "Hip abduction machine (if your gym has one)", "Sit with the pads on the outside of your knees and push your legs apart, then control them back in.", 1],
+    ["Hip Adduction Machine", "Legs", "weight", "Hip adduction machine (if your gym has one)", "Sit with the pads on the inside of your knees and squeeze your legs together, then let them open slowly.", 1],
+    ["Pendulum Squat", "Legs", "weight", "Pendulum or V-squat machine", "Back against the pad, feet on the platform. Sit down as deep as is comfortable, then drive back up.", 0],
+    ["Dumbbell Step-Up", "Legs", "weight", "Dumbbells, box or bench", "Hold dumbbells, step up onto the box with one foot, stand tall, then step down. Switch legs.", 0],
+    ["Dumbbell Reverse Lunge", "Legs", "weight", "Dumbbells", "Hold dumbbells, step one foot back and lower your back knee toward the floor, then push back up.", 0],
+    ["Dumbbell Sumo Squat", "Legs", "weight", "One heavy dumbbell", "Stand wide with your toes turned out, hold a dumbbell between your legs and squat straight down.", 0],
+    ["Sled Push", "Legs", "weight", "Sled on the turf", "Lean into the sled with your arms straight and drive with short, powerful steps.", 0]
+  ],
+  Push: [
+    ["Chest Press Machine", "Chest", "weight", "Chest press machine", "Sit with the handles at chest height, press forward until your arms are straight, then bring them back slowly.", 1],
+    ["Bench Press", "Chest", "weight", "Barbell, flat bench", "Lie on the bench, lower the bar to your mid-chest, then press it back up. Use a spotter or the safety bars.", 1],
+    ["Incline Barbell Press", "Chest", "weight", "Barbell, incline bench", "Like bench press with the bench tilted up. It works the upper chest more.", 1],
+    ["Seated Dumbbell Shoulder Press", "Shoulders", "weight", "Dumbbells, bench with back support", "Sit tall, start with the dumbbells at shoulder height, press them overhead, then lower.", 1],
+    ["Arnold Press", "Shoulders", "weight", "Dumbbells, bench with back support", "Start with your palms facing you at chest height, and rotate your palms forward as you press up.", 1],
+    ["Cable Lateral Raise", "Shoulders", "weight", "Cable machine", "Stand side-on to a low cable and raise the handle out to shoulder height with a soft elbow.", 0],
+    ["Close-Grip Bench Press", "Arms", "weight", "Barbell, flat bench", "Bench press with your hands about shoulder-width apart, keeping your elbows close to work the triceps.", 1],
+    ["Overhead Cable Tricep Extension", "Arms", "weight", "Cable machine with rope", "Face away from the cable, rope behind your head, and straighten your arms forward and up.", 0],
+    ["Seated Dip Machine", "Arms", "weight", "Seated dip machine", "Sit, grab the handles at your sides and press down until your arms are straight.", 1],
+    ["Push-ups", "Chest", "bodyweight", "None", "Hands a little wider than your shoulders, lower your chest toward the floor, push back up. Do them from your knees to make them easier.", 0],
+    ["Dumbbell Pullover", "Chest", "weight", "One dumbbell, flat bench", "Lie on the bench holding one dumbbell over your chest, lower it back behind your head with slightly bent arms, then bring it back.", 1]
+  ],
+  Pull: [
+    ["Chest-Supported Dumbbell Row", "Back", "weight", "Dumbbells, incline bench", "Lie face down on an incline bench and row the dumbbells up toward your hips.", 1],
+    ["Seated Machine Row", "Back", "weight", "Seated row machine", "Sit with your chest on the pad, pull the handles back and squeeze your shoulder blades together.", 1],
+    ["Single-Arm Dumbbell Row", "Back", "weight", "Dumbbell, flat bench", "One knee and hand on the bench, pull the dumbbell up toward your hip.", 0],
+    ["Assisted Pull-ups", "Back", "weight", "Assisted pull-up machine", "Kneel on the pad, grab the handles and pull your chin over the bar. More weight on the stack means more help.", 0],
+    ["Straight-Arm Cable Pulldown", "Back", "weight", "Cable machine with bar or rope", "Stand facing a high cable and, with your arms almost straight, sweep the bar down to your thighs.", 0],
+    ["Face Pulls", "Shoulders", "weight", "Cable machine with rope", "Rope at face height, pull it toward your forehead and spread your hands apart at the end.", 0],
+    ["Preacher Curl", "Arms", "weight", "Preacher bench or curl machine, EZ bar or dumbbell", "Rest the backs of your arms on the pad and curl the weight up, then lower it all the way.", 1],
+    ["Incline Dumbbell Curl", "Arms", "weight", "Dumbbells, incline bench", "Sit back on an incline bench with your arms hanging down, and curl without moving your elbows forward.", 1],
+    ["Reverse Curl", "Arms", "weight", "EZ bar or dumbbells", "Curl with your palms facing down. It works the forearms and the outer part of the biceps.", 0],
+    ["Dumbbell Shrugs", "Back", "weight", "Dumbbells", "Hold heavy dumbbells at your sides and lift your shoulders straight up toward your ears.", 0],
+    ["Cable Bicep Curl (rope)", "Arms", "weight", "Cable machine with rope", "Curl a rope from a low cable, turning your thumbs up at the top like a hammer curl.", 0]
+  ],
+  Cardio: [
+    ["Rowing Machine", "Cardio", "cardio", "Rower", "Push with your legs first, then lean back slightly and pull the handle to your ribs.", 1],
+    ["Stationary Bike", "Cardio", "cardio", "Upright or recumbent bike", "Steady pace for the whole time, or 30 seconds hard and 60 seconds easy.", 1],
+    ["Bike Intervals", "Cardio", "cardio", "Bike or air bike", "8–10 rounds of 20 seconds all-out and 40 seconds easy.", 1],
+    ["Incline Treadmill Walk", "Cardio", "cardio", "Treadmill", "Walk at a steady pace on a steep incline without holding the rails.", 0],
+    ["Treadmill Intervals", "Cardio", "cardio", "Treadmill", "Alternate 1 minute fast and 2 minutes easy.", 0],
+    ["StairMaster Intervals", "Cardio", "cardio", "Stair climber", "Alternate 2 minutes at an easy level and 1 minute at a hard level.", 0],
+    ["Sled Push Intervals", "Cardio", "cardio", "Sled on the turf", "Push the sled one length, rest, and repeat for the time you set.", 0],
+    ["Arm Bike", "Cardio", "cardio", "Upper body bike (if your gym has one)", "Pedal with your arms instead of your legs. Seated, with your feet resting.", 1],
+    ["Swim Laps", "Cardio", "cardio", "Pool (at Vasa locations that have one)", "Easy laps, resting at the wall as you need.", 0]
+  ],
+  Abs: [
+    ["Cable Crunch", "Core", "weight", "Cable machine with rope", "Kneel facing a high cable with the rope by your head and crunch down, bringing your elbows toward your knees.", 0],
+    ["Ab Crunch Machine", "Core", "weight", "Ab crunch machine", "Sit, hold the handles and curl your chest toward your hips.", 1],
+    ["Dead Bug", "Core", "bodyweight", "Mat", "Lie on your back with your arms and knees up. Lower the opposite arm and leg slowly while keeping your lower back flat.", 1],
+    ["Bicycle Crunch", "Core", "bodyweight", "Mat", "On your back, bring each elbow toward the opposite knee as you straighten the other leg.", 1],
+    ["Reverse Crunch", "Core", "bodyweight", "Mat or bench", "On your back with your knees bent, curl your hips off the floor toward your chest.", 1],
+    ["Decline Sit-up", "Core", "bodyweight", "Decline bench", "Hook your feet, lower back slowly, and sit back up.", 1],
+    ["Toe Touches", "Core", "bodyweight", "Mat", "Lie with your legs straight up and reach your hands toward your toes.", 1],
+    ["Hollow Hold", "Core", "cardio", "Mat", "Lie on your back, lift your shoulders and legs a few inches and hold. Log it in minutes.", 1],
+    ["Pallof Press", "Core", "weight", "Cable machine", "Stand side-on to a cable at chest height and press the handle straight out without letting it twist you.", 0],
+    ["Cable Woodchopper", "Core", "weight", "Cable machine", "Pull a high cable diagonally down and across your body, turning through your middle.", 0],
+    ["Mountain Climbers", "Core", "bodyweight", "None", "In a push-up position, drive your knees toward your chest one at a time, quickly.", 0]
+  ]
+};
+function catOfName(name){
+  const n = String(name || "").toLowerCase();
+  if(/leg|glute|lower/.test(n)) return "Legs";
+  if(/push|chest/.test(n)) return "Push";
+  if(/pull|back|bis/.test(n)) return "Pull";
+  if(/cardio/.test(n)) return "Cardio";
+  if(/abs|core/.test(n)) return "Abs";
+  return null;
+}
+// Your own ideas (from your brother, your PT…) are exercises saved with a category.
+function ideaList(cat){
+  const mine = exercises().filter(e => e.cat === cat && e.idea).map(e => ({ name: e.name, group: e.group, type: e.type, equip: "", how: e.notes || "", seated: !!e.seated, mine: true, id: e.id }));
+  const built = IDEAS[cat].map(([name, group, type, equip, how, seated]) => ({ name, group, type, equip, how, seated: !!seated }));
+  const have = new Set(exercises().filter(e => !e.idea).map(e => normName(e.name)));
+  for(const i of built) i.have = have.has(normName(i.name));
+  return mine.concat(built.filter(i => !mine.some(m => normName(m.name) === normName(i.name))));
+}
+function ensureExercise(idea, cat){
+  const hit = Object.values(S.exercises).find(e => normName(e.name) === normName(idea.name));
+  if(hit){ if(hit.archived) queue("exercise", hit.id, { ...hit, archived: false }); return hit.id; }
+  const id = newId();
+  queue("exercise", id, { id, name: idea.name, group: idea.group || CAT_GROUP[cat], type: idea.type || "weight", notes: idea.how ? idea.how : "", cat });
+  return id;
+}
+function ideasSheet(ctx){
+  ctx = ctx || {};
+  let cat = ctx.cat || catOfName(ctx.wk?.name) || catOfName(ctx.routine?.name) || catOfName(plannedOn(new Date().getDay())[0]?.name) || "Legs";
+  let seatedOnly = false, view = null;
+  const where = ctx.wk ? "this workout" : ctx.routine ? `“${ctx.routine.name}”` : null;
+  const draw = () => {
+    const body = $("idea-body"); if(!body) return;
+    if(view && view.kind === "detail"){
+      const i = view.idea, rs = routines();
+      const def = rs.find(r => catOfName(r.name) === cat) || rs[0];
+      body.innerHTML = `
+        <button class="btn small ghost" data-back style="justify-self:start">${I.back.replace("<svg", '<svg width="16" height="16"')}All ${esc(cat)} ideas</button>
+        <h2 style="margin:0">${esc(i.name)}</h2>
+        <div class="row">${i.seated ? `<span class="badge sage">Seated or lying</span>` : ""}${i.have ? `<span class="badge">In your list</span>` : ""}${i.mine ? `<span class="badge">Your idea</span>` : ""}</div>
+        ${i.equip ? `<p class="hint"><b>Equipment:</b> ${esc(i.equip)}</p>` : ""}
+        ${i.how ? `<p>${esc(i.how)}</p>` : ""}
+        ${where ? `<button class="btn primary" data-add="here">${I.plus}Add to ${esc(where)}</button>` : ""}
+        ${rs.length ? `<div class="row" style="flex-wrap:nowrap"><select class="inp grow" id="idea-r">${rs.map(r => `<option value="${r.id}"${r === def ? " selected" : ""}>${esc(r.name)}</option>`).join("")}</select><button class="btn" data-add="routine">Add to routine</button></div>` : ""}
+        <button class="btn ghost" data-add="save">Just save it to my exercises</button>`;
+      return;
+    }
+    if(view && view.kind === "own"){
+      body.innerHTML = `
+        <button class="btn small ghost" data-back style="justify-self:start">${I.back.replace("<svg", '<svg width="16" height="16"')}Back</button>
+        <h2 style="margin:0">Add your own idea</h2>
+        <p class="hint">For exercises from your brother, your PT, or anything you saw and want to try.</p>
+        <label class="f">Name<input id="own-name" placeholder="e.g. Cossack Squat" autofocus></label>
+        <div class="f">Muscle group<div class="chips">${IDEA_CATS.map(c => `<button class="chip" data-owncat="${c}" aria-pressed="${c === cat}">${c}</button>`).join("")}</div></div>
+        <label class="f">Type<select id="own-type">${TYPES.map(([v, l]) => `<option value="${v}"${v === (cat === "Cardio" ? "cardio" : "weight") ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="f">How to do it, or who suggested it<textarea id="own-how" placeholder="e.g. From my brother: slow on the way down"></textarea></label>
+        <label class="row" style="font-size:14px;color:var(--muted)"><input type="checkbox" id="own-seated"> Done seated or lying down</label>
+        <p class="err" id="own-err"></p>
+        <button class="btn primary" data-ownsave>Save idea</button>`;
+      return;
+    }
+    const list = ideaList(cat).filter(i => !seatedOnly || i.seated);
+    body.innerHTML = `
+      <div class="chips">${IDEA_CATS.map(c => `<button class="chip" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join("")}</div>
+      <div class="row"><button class="chip" data-seated aria-pressed="${seatedOnly}">Seated or lying only</button><button class="btn small primary" data-surprise>Surprise me</button><button class="btn small" data-own>${I.plus}Add your own</button></div>
+      <div class="list">${list.map((i, n) => `<button class="pick" data-idea="${n}"><span>${esc(i.name)}<br><small>${esc(i.mine ? "Your idea" : i.equip)}</small></span><span class="row" style="gap:4px;flex-wrap:nowrap">${i.seated ? `<span class="badge sage">Seated</span>` : ""}${i.have ? `<span class="badge">Done before</span>` : ""}</span></button>`).join("") || `<p class="hint">No ideas match. Turn off "Seated or lying only" or add your own.</p>`}</div>`;
+    body._list = list;
+  };
+  openSheet(`<div class="between"><h2>Try a new exercise</h2><button class="iconbtn" data-close aria-label="Close">${I.x}</button></div>
+    <p class="hint" style="margin:-4px 0 10px">If you're recovering from an injury, check new exercises with your physical therapist first.</p>
+    <div class="sheet-body" id="idea-body"></div>`, e => {
+    const t = e.target, body = $("idea-body");
+    const c = t.closest("[data-cat]"); if(c){ cat = c.dataset.cat; draw(); return; }
+    if(t.closest("[data-seated]")){ seatedOnly = !seatedOnly; draw(); return; }
+    if(t.closest("[data-back]")){ view = null; draw(); return; }
+    if(t.closest("[data-own]")){ view = { kind: "own" }; draw(); return; }
+    const oc = t.closest("[data-owncat]"); if(oc){ cat = oc.dataset.owncat; document.querySelectorAll("[data-owncat]").forEach(b => b.setAttribute("aria-pressed", String(b === oc))); return; }
+    if(t.closest("[data-ownsave]")){
+      const name = $("own-name").value.trim();
+      if(!name){ $("own-err").textContent = "Give it a name."; return; }
+      if(Object.values(S.exercises).some(x => normName(x.name) === normName(name))){ $("own-err").textContent = "You already have an exercise with that name."; return; }
+      const id = newId();
+      queue("exercise", id, { id, name, group: CAT_GROUP[cat], type: $("own-type").value, notes: $("own-how").value.trim(), cat, idea: true, seated: $("own-seated").checked });
+      toast(`Saved "${name}" to your ${cat} ideas.`);
+      view = null; draw(); return;
+    }
+    if(t.closest("[data-surprise]")){
+      const pool = ideaList(cat).filter(i => !i.have && (!seatedOnly || i.seated));
+      const pickFrom = pool.length ? pool : ideaList(cat);
+      view = { kind: "detail", idea: pickFrom[Math.floor(Math.random() * pickFrom.length)] }; draw(); return;
+    }
+    const it = t.closest("[data-idea]"); if(it){ view = { kind: "detail", idea: body._list[+it.dataset.idea] }; draw(); return; }
+    const add = t.closest("[data-add]");
+    if(add && view && view.kind === "detail"){
+      const i = view.idea, exId = i.id || ensureExercise(i, cat);
+      if(i.mine && S.exercises[exId]?.idea && add.dataset.add !== "save") queue("exercise", exId, { ...S.exercises[exId], idea: false });
+      if(add.dataset.add === "here" && ctx.wk){
+        const wk = S.workouts[ctx.wk.id];
+        const e2 = entryFor(exId, null, wk); if(wk.status === "done") e2.sets.forEach(s => s.done = true);
+        wk.entries.push(e2); touch("workout", wk); closeSheet(); render(); toast(`Added ${i.name}.`);
+      } else if(add.dataset.add === "here" && ctx.routine){
+        const r = S.routines[ctx.routine.id], ex = exOf(exId);
+        (r.items = r.items || []).push(ex.type === "cardio" ? { exId, sets: 1, reps: 10 } : { exId, sets: 3, reps: 10 });
+        touch("routine", r); closeSheet(); render(); toast(`Added ${i.name} to ${r.name}.`);
+      } else if(add.dataset.add === "routine"){
+        const r = S.routines[$("idea-r").value], ex = exOf(exId);
+        if((r.items || []).some(x => x.exId === exId)){ toast(`${i.name} is already in ${r.name}.`); return; }
+        (r.items = r.items || []).push(ex.type === "cardio" ? { exId, sets: 1, reps: 10 } : { exId, sets: 3, reps: 10 });
+        touch("routine", r); closeSheet(); render(); toast(`Added ${i.name} to ${r.name}.`);
+      } else { closeSheet(); render(); toast(`Saved ${i.name} to your exercises.`); }
+    }
+  });
+  draw();
+}
+
 /* ---------- iPhone widget ---------- */
 let widgetT = null, widgetKey = "";
 function widgetSnapshot(){
@@ -646,6 +835,7 @@ function renderToday(){
     ${!todays.length && routines().length ? `<details class="fold"><summary>Do a different routine</summary><div class="stack">${routines().map(r => routineCard(r, `<button class="btn small" data-act="start" data-r="${r.id}">${I.play}Start</button>`)).join("")}</div></details>` : ""}
     ${todays.length && routines().length > todays.length ? `<details class="fold"><summary>Do a different routine</summary><div class="stack">${routines().filter(r => !todays.includes(r)).map(r => routineCard(r, `<button class="btn small" data-act="start" data-r="${r.id}">${I.play}Start</button>`)).join("")}</div></details>` : ""}
     <div class="grid2"><button class="btn" data-act="start">${I.plus}Empty workout</button><button class="btn" data-act="checkin">${I.check}Check in</button></div>
+    <button class="btn ghost block" data-act="ideas">${I.spark}Try a new exercise</button>
   </div>
   ${doneToday.length ? `<h2>Done today</h2><div class="list">${doneToday.map(logRow).join("")}</div>` : last ? `<h2>Last workout</h2><div class="list">${logRow(last)}</div>` : ""}
   `;
@@ -730,7 +920,7 @@ function renderWorkout(id){
   ${live ? "" : `<label class="f" style="width:120px">Minutes<input inputmode="numeric" data-wf="minutes" value="${esc(wk.minutes || "")}"></label>`}</div>
   <div class="stack mt">
     ${(wk.entries || []).map((e, i) => exCard(wk, e, i)).join("") || `<div class="empty">No exercises yet. Add your first one below.</div>`}
-    <button class="btn block" data-act="addex">${I.plus}Add exercise</button>
+    <div class="grid2"><button class="btn" data-act="addex">${I.plus}Add exercise</button><button class="btn" data-act="ideas" data-ctx="wk">${I.spark}Try something new</button></div>
     <label class="f">Notes<textarea data-wf="note" placeholder="How did it feel? Anything to remember next time?">${esc(wk.note || "")}</textarea></label>
     ${live ? `<button class="btn primary block" data-act="finish">${I.check}Finish workout</button>
       <button class="btn ghost danger block" data-act="discard">Discard workout</button>`
@@ -847,7 +1037,7 @@ function renderPlan(){
   <h2>Routines</h2>
   <div class="stack">
     ${rs.map(r => `<a class="rcard" href="#routine/${r.id}" style="--c:${esc(r.color || COLORS[0])}"><div class="grow"><h3>${esc(r.name)}</h3><p>${(r.days || []).length ? esc(weekOrder().filter(d => r.days.includes(d)).map(d => DOW[d].slice(0, 3)).join(", ")) : "No days set"} · ${plural((r.items || []).length, "exercise")}</p></div>${I.right.replace("<svg", '<svg width="20" height="20" style="color:var(--muted)"')}</a>`).join("") || `<div class="empty">No routines yet. A routine is a list of exercises you repeat, like "Push day" or "Legs".</div>`}
-    <button class="btn" data-act="newroutine">${I.plus}New routine</button>
+    <div class="grid2"><button class="btn" data-act="newroutine">${I.plus}New routine</button><button class="btn" data-act="ideas">${I.spark}Exercise ideas</button></div>
   </div>
   <h2>Exercises</h2>
   <p class="sub">Tap one to rename it or see its progress.</p>
@@ -877,7 +1067,7 @@ function renderRoutine(id){
            <label class="f grow">Reps<input inputmode="numeric" data-i="${i}" data-rif="reps" value="${esc(it.reps ?? "")}"></label>
            ${ex.type === "weight" ? `<label class="f grow">Start ${unit()}<input inputmode="decimal" data-i="${i}" data-rif="weight" value="${esc(it.weight ?? "")}" placeholder="optional"></label>` : ""}`}
       </div></div>`; }).join("") || `<div class="empty">No exercises yet.</div>`}
-    <button class="btn" data-act="raddex">${I.plus}Add exercise</button>
+    <div class="grid2"><button class="btn" data-act="raddex">${I.plus}Add exercise</button><button class="btn" data-act="ideas" data-ctx="routine">${I.spark}Try something new</button></div>
     <label class="f">Notes<textarea data-rf="notes" placeholder="Warm-up, cues, anything to remember">${esc(r.notes || "")}</textarea></label>
     <div class="grid2"><button class="btn primary" data-act="start" data-r="${r.id}">${I.play}Start now</button><a class="btn" href="#plan">Done</a></div>
     <button class="btn ghost danger" data-act="delroutine" data-id="${r.id}">Delete routine</button>
@@ -1127,6 +1317,7 @@ const curR = () => S.routines[route().arg];
 const ACT = {
   start: b => startWorkout({ routineId: b.dataset.r || null }),
   checkin: () => checkinSheet(),
+  ideas: b => ideasSheet(b.dataset.ctx === "wk" ? { wk: curWk() } : b.dataset.ctx === "routine" ? { routine: curR() } : {}),
   editcheckin: b => checkinSheet(S.workouts[b.dataset.id]),
   past: () => pastSheet(),
   addex: () => { const wk = curWk(); pickExercise(id => { wk.entries.push(entryFor(id, null, wk)); if(wk.status === "done") wk.entries[wk.entries.length - 1].sets.forEach(s => s.done = true); touch("workout", wk); render(); setTimeout(() => { const all = document.querySelectorAll(".ex"); all[all.length - 1]?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 50); }); },

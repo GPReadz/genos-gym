@@ -1,6 +1,6 @@
 // Keeps Geno's Gym opening when the gym's signal is bad.
 // Always tries the network first (so updates show up right away) and falls back to the saved copy.
-const CACHE = "genos-gym-v2";
+const CACHE = "genos-gym-v3";
 const SHELL = ["./", "index.html", "config.js", "vendor/supabase-2.116.0.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "widget/genos-gym-scripting.tsx"];
 
 self.addEventListener("install", e => {
